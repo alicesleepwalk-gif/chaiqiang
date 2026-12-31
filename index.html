@@ -1,0 +1,217 @@
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>拆牆 · 一堵牆，兩個世界</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f0e4;color:#243f38;margin:0;font:17px/1.65 "Microsoft JhengHei",sans-serif}main{max-width:1080px;margin:auto;padding:0 16px 32px}header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{padding:14px 0}b,h1,h2{font-family:KaiTi,DFKai-SB,serif}b{font-size:25px;margin-right:auto;letter-spacing:4px}button,select,textarea{font:inherit;color:inherit;background:#fffdf5;border:1px solid #c4c5ad;border-radius:13px;padding:9px 16px;cursor:pointer}button:hover,button:focus-visible,.on,.primary{background:#21594e;color:white}header button,select{font-size:15px;padding:6px 10px}nav{gap:4px;margin-bottom:10px}nav button{flex:1;padding:3px;font-size:14px;border:none;background:#e4e3d3}#art{border-radius:22px;overflow:hidden;position:relative;background:#c2dacf}svg{display:block;width:100%}article{padding:20px 3%}h1,h2,p{margin:0 0 9px}h2{font-size:29px}h1{font-size:40px;letter-spacing:4px}small{color:#9b492f;letter-spacing:2px}#msg{color:#963e24;margin-top:10px}#choices{display:flex;gap:8px;flex-wrap:wrap}#choices button{text-align:left}textarea{width:100%;cursor:text}.brick{background:#ad5942;color:white;border-radius:4px} .sway{transform-box:fill-box;transform-origin:top;animation:sway 3s infinite alternate ease-in-out}@keyframes sway{from{rotate:-6deg}to{rotate:7deg}}.pop{animation:pop .65s}@keyframes pop{from{opacity:0;transform:translateY(12px)}}.cloud{animation:drift 25s infinite alternate linear}@keyframes drift{to{transform:translateX(95px)}}.hit{position:absolute;transform:translate(-50%,-50%);background:#fffae6;border:2px solid white;box-shadow:0 0 0 5px #fff6,0 3px 9px #273f3855;border-radius:28px;font-weight:bold;padding:6px 14px}#note{font-size:14px;color:#506456}dialog{max-width:min(90vw,580px);border:0;border-radius:20px;background:#fffaf0;color:inherit}dialog::backdrop{background:#1239} @media(max-width:640px){main{padding:0 9px}header{gap:4px}header button,select{font-size:13px;padding:6px}b{font-size:21px}article{padding:14px 5px}h2{font-size:24px}.hit{font-size:14px;padding:3px 8px}#art svg{width:125%;margin-left:-12.5%}button{padding:8px 11px}h1{font-size:30px}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+main{max-width:1190px}body{background:linear-gradient(150deg,#faf6e9,#eee6d5);min-height:100vh}#art{box-shadow:0 8px 26px #5b372323;border-radius:12px;background:#c9ab7b}article{padding:23px 2%}#art canvas{animation:fade .55s ease-out} @keyframes fade{from{opacity:.45}}.hit{font-size:15px;background:#fff9e9ef;box-shadow:0 4px 16px #20190044;border:1px solid #fff}.hit:hover{background:#194b3d}nav button{border-radius:5px}button{border-radius:8px}@media(max-width:640px){.hit{font-size:13px;padding:4px 7px}}@media(prefers-reduced-motion:reduce){#art canvas{animation:none}}
+#art canvas{filter:saturate(.68) contrast(.86) brightness(1.13)}#art{background:#fcf9ef}
+.spot,.spot:hover,.spot:disabled{position:absolute;padding:0;border:none;background:transparent;color:#184c38;opacity:1}
+.spot:focus-visible{outline:3px solid #cc6339}.spot span{background:#fffef3ef;border-radius:25px;padding:4px 9px;font-size:clamp(12px,2vw,18px)}
+.grab{touch-action:none;cursor:grab}.grab:active{cursor:grabbing}
+.spot.strike,.strike:hover{background:#ffdf6236;box-shadow:0 0 15px #ffce37,inset 0 0 0 3px #fff199;cursor:pointer;animation:shine .8s alternate infinite}.strike:before{content:"";position:absolute;inset:-14px}
+@keyframes shine{to{background:#ffef9655;box-shadow:0 0 24px #ffc527,inset 0 0 0 2px white}}
+</style><main><header><b>拆牆</b><select id=mode aria-label="模式"><option>故事體驗</option><option>課文複習</option><option>教師導讀</option></select><button id=sound>聲音 開</button><button onclick="report()">紀錄</button></header><nav></nav><div id=art></div><article id=panel></article></main><dialog id=dlg></dialog><audio preload="none" id=duet src="music.wav"></audio><template>scene0.jpg</template><template>scene1.jpg</template><template>scene2.jpg</template><template>scene3.jpg</template><template>scene4.jpg</template><template>scene5.jpg</template><template>scene6.jpg</template><template>scene7.jpg</template><script>
+const $=s=>document.querySelector(s),titles='一牆之隔 奇怪的鄰居 消失的聲音 寄錯的生日賀卡 一個人的生日 越過牆的心意 挨千刀的與Honey 拆牆'.split(' '),nums='一二三四五六七八',parts=['1–2、6、8','3–4','5','6','7','8–9','10','11']
+let d={c:0,s:0,done:[],tries:{},first:'',note:'',mute:false},m=0,start=false,ac,sel='',music=$('#duet')
+try{Object.assign(d,JSON.parse(localStorage.wallMist3||'{}'))}catch{}
+function save(){try{localStorage.wallMist3=JSON.stringify(d)}catch{$('#note')&&($('#note').textContent='瀏覽器未開放儲存，請在離開前下載紀錄。')}}
+function tone(f=520,t=.6){if(d.mute)return;try{ac??=new AudioContext();ac.resume();let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.09;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch{}}
+function audio(){music.muted=d.mute;$('#sound').innerText=d.mute?'聲音 關':'聲音 開'}
+$('#sound').onclick=()=>{d.mute=!d.mute;audio();tone();save()};audio()
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),g=(x,y,v,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">${v}</g>`,e=(x,y,r,h,c)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${h}" fill="${c}"/>`,r=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`,p=(v,c)=>`<path d="${v}" fill="${c}"/>`
+let films=[],shot,cam=[500,185,1],last=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches
+function scene(c,s){
+$('#art').innerHTML='<canvas width="1800" height="666" style="display:block;width:100%" aria-label="拆牆水彩劇場"></canvas>'
+shot={c,s,time:performance.now(),ctx:$('#art canvas').getContext('2d'),from:cam.slice()}
+}
+function play(now){
+requestAnimationFrame(play)
+if(!shot||films.length<5||now-last<32)return
+last=now
+let {c,s,time,ctx:x,from}=shot,t=still?50:(now-time)/1000,lim=v=>Math.max(0,Math.min(1,v)),smooth=v=>lim(v)**2*(3-2*lim(v)),go=c==3&&s==3,back=c==5&&s==0,u=lim(t/3.4),walk=go||back,late=c==2&&s>0,night=c==6
+let [garden,cast,steps,table,stars]=films
+function camera(a,b,z,dur=1.9){
+let v=smooth(t/dur),k=from[2]+(z-from[2])*v,X=Math.max(500/k,Math.min(1000-500/k,from[0]+(a-from[0])*v)),Y=Math.max(185/k,Math.min(370-185/k,from[1]+(b-from[1])*v))
+cam=[X,Y,k];x.setTransform(k*1.8,0,0,k*1.8,900-X*k*1.8,333-Y*k*1.8)
+}
+x.setTransform(1.8,0,0,1.8,0,0)
+if(c==0&&s<3||c==3&&s>=4&&s<=5){x.drawImage(films[c?5:7],0,0,1000,370);return}
+if(c==5&&(s==1||s==2))return
+if(c==4){
+let j=s==0?0:s<3?1:2,w=table.width,h=table.height/3-5,sw=2.7027*h
+let pos=[.671,.343,.49][j],off=(w-sw)*pos+(j==1?99:-24)*smooth(t/5)
+x.drawImage(table,off,j*table.height/3+2,sw,h,0,0,1000,370)
+if(j==2)for(let i=0;i<18;i++){let a=(t*.28+i*.21)%1;x.fillStyle='rgba(255,245,220,'+(.15*(1-a))+')';x.beginPath();x.arc(510+Math.sin(i)*120+Math.sin(a*5)*14,330-a*86,4+a*7,0,7);x.fill()}
+cam=[500,185,1];return}
+if(night){camera([395,615,270,745,500,510][s]||500,175,[1.27,1.32,1.52,1.5,1,1.12][s]||1);let w=stars.width,h=stars.height,k=Math.max(1000/w,370/h);x.drawImage(stars,(1000-w*k)/2,(370-h*k)/2,w*k,h*k)}
+else{
+let target=c<0?[500,190,1.08,10]:c==1?[s<2?250:750,224,1.56]:c==2?[500,195,late?1:1.17,3]:c==3?[s<3?255:s==3?710:802,210,s<3?1.48:1.36,walk?3.4:2]:c==5?[s==0?252:500,210,s==0?1.4:1,3.4]:c==7?[500,195,s>=9?1:1,s>=9?3:.1]:[500,185,1]
+camera(...target)
+x.drawImage(garden,0,0,1000,370)
+function rect(a,b,w,h,color){x.fillStyle=color;x.fillRect(a,b,w,h)}
+function oval(a,b,w,h,col){x.beginPath();x.ellipse(a,b,w,h,0,0,7);x.fillStyle=col;x.fill()}
+if(c!=4){
+let top=88+(c==7?s*24:0)
+if(top<304){
+x.beginPath();x.moveTo(454,top);x.lineTo(400,247-(304-top)*.49);x.lineTo(400,247);x.lineTo(454,304);x.fillStyle='#7e4936';x.fill()
+for(let yy=top;yy<304;yy+=12){x.beginPath();x.moveTo(454,yy);x.lineTo(400,247-(304-yy)*.49);x.strokeStyle='#cca17c99';x.stroke()}
+rect(451,top-4,99,6,'#87482d');rect(451,top-6,99,3,'#db9b6f')
+}
+for(let j=0;j<18;j++){
+let age=c==7?s-~~(j/2):0
+if(age>1)continue
+let fall=age==1?smooth(t/.85):0
+x.save();x.globalAlpha=1-fall;x.translate(0,fall*170)
+let y=88+j*12
+for(let i=0;i<4;i++){
+let a=454+i*31-(j%2)*15,b=Math.max(454,a),w=Math.min(547,a+31)-b
+if(w<1)continue
+rect(b,y,w,12,'#dabab0');rect(b,y,w-1,11,['#9a5a44','#b87257','#ba785b','#925741','#b57252'][(j*j+3*i+j)%5])
+for(let l=1;l<8;l++)rect(b+l*17%w,y+l*3%10,2,1,'#54251130')
+}x.restore()}
+}
+function actor(n,a,y,h,alpha=1,moving=false){
+x.save();x.globalAlpha=alpha;oval(a,y,51,6,'#37230944')
+if(moving){let frame=u==1?1:Math.floor(t*6)%4;x.drawImage(steps,frame*443.5,n*443.5,443,443,a-h/2,y-h*.96,h,h)}
+else{x.drawImage(cast,n*384,0,384,1024,a-h*.1875,y-h*.975,h*.375,h)}
+x.restore()}
+if(c==7&&s<9){rect(464,89+s*24,74,20,'#653628');x.fillStyle='#fff3d6';x.font='15px serif';x.textAlign='center';x.fillText(['陌生','誤解','偏見','隔閡','嘲笑','恐懼','猜疑','成見','排斥'][s],501,104+s*24)}
+if(c<=2){let alpha=late?1-smooth(t/1.5):1;actor(2,266,296,172,alpha);actor(3,737,300,175,alpha)}
+let together=c==7&&s>=9
+if(go||c==3&&s>3)actor(0,go?330+335*u:665,go?313+35*Math.sin(u*Math.PI):313,178,1,true)
+else actor(0,together?422:c==5?256:368,318,189)
+if(back)actor(1,693-342*u,320+30*Math.sin(Math.PI*u),178,1,true)
+else actor(1,together?578:c==3?760:632,318,186)
+if(c==3&&s<3){rect(215,234,7,87,'#754936');rect(187,206,65,38,'#9e3f31');rect(197,215,40,4,'#602421');if(s){rect(200,192,47,27,'#fff1d6');oval(224,205,5,5,'#ce5731')}}
+if(c==1||c==2){rect(98,241,146,43,'#3e5e61');rect(123,214,92,34,'#314e55');rect(129,218,80,25,'#aaccbf');for(let a of [124,216]){oval(a,284,15,15,'#323239');oval(a,284,7,7,'#bbad91')}if(!late)for(let i=0;i<3;i++){let a=159+i*8+Math.sin(t*5)*3;rect(a,218,2,18,'#fff6dc');oval(a,236,3,5,'#fff6dc')}}
+if(false){let a=s==2?smooth(t/1.7):1;oval(300+415*a,247-130*Math.sin(a*3.14),14,13,'#b72f37');if(s>=3){a=s==3?smooth(t/1.7):1;for(let i=0;i<3;i++)oval(732-420*a+i*8,250-132*Math.sin(a*3.14),6,13,'#608640')}}
+if(late)rect(0,0,1000,370,'rgba(36,57,83,'+.31*smooth(t/2)+')')
+}
+for(let i=0;i<42;i++){let a=(i*91+t*5)%1000,b=(i*133+12*Math.sin(i+t*.7)+370)%370;x.fillStyle='rgba(255,245,170,'+(.38+.34*Math.sin(i+t*2))+')';x.beginPath();x.arc(a,b,night?2:1.25,0,7);x.fill()}
+}
+requestAnimationFrame(play)
+
+Promise.all([...document.querySelectorAll('template')].map(async(el,i)=>{
+let im=new Image();im.src=el.content.textContent;await im.decode()
+if(i!=1&&i!=2&&i!=6)return im
+let a=document.createElement('canvas'),w=a.width=im.width,h=a.height=im.height,x=a.getContext('2d');x.drawImage(im,0,0)
+let pic=x.getImageData(0,0,w,h),b=pic.data
+for(let j=0;j<b.length;j+=4)b[j+3]=Math.min(255,Math.max(0,(251-Math.min(b[j],b[j+1],b[j+2]))*12))
+x.putImageData(pic,0,0);return a
+})).then(v=>films=v)
+
+
+const Q=(t,a,k,h)=>[t,a.split('|'),k,h],H=(t,a,x,y,f)=>[t,a,x,y,f],D=(t,a,b,k)=>[t,a,b.split('|'),k,'drag']
+const data=[
+[D('先讀院子的線索。含月種菜，蓋茲養花。選取物品，再點院子，也可以直接拖放。','兩畦青菜','西院|東院',1),D('誰的窗外有花壇和修剪整齊的草坪？','玫瑰與柏楊樹','西院|東院',0),D('蓋茲第一次來到含月家，聽見清泉般的聲響。','青花風鈴','西院|東院',1),D('含月回訪時，聽見鄰居屋裡傳來琴聲。','鋼琴','西院|東院',0),Q('牆西住著蓋茲和絲黛娜。牆東是哪一對夫妻？','含月與啟華|含月與蓋茲',0,'故事開始時，兩戶人家各有一對夫妻。')],
+[H('啟華笑著說，隔壁老先生竟買了一大把飯勺，給太太當五十歲壽禮。點車窗聽聽。','看後照鏡',20,60,1120),Q('換作你是含月，第一個念頭是什麼？這一題只記下你的想法。','真奇怪，怎麼送飯勺？|也許收禮的人很喜歡。|我想先問問他為什麼。',-1,''),H('換到牆西。絲黛娜聽見含月喊「挨千刀的，回來吃飯啦！」蓋茲擔心地打量散步的啟華。','仔細看啟華',74,54,260),Q('啟華身上毫無傷痕。蓋茲為什麼還要上上下下地看？','他知道這是愛稱，想跟著說。|他照字面理解，以為啟華會挨刀。',1,'想想蓋茲當時知不知道這句話的語氣。')],
+[H('再看一眼兩家人的傍晚。點一下畫面，讓時間流逝。','讓歲月流過',50,78,185),Q('啟華和絲黛娜相繼離世。蓋茲依然能聞到什麼？','牆東飄來的飯菜香|車裡飯勺的金屬味',0,'回想含月每天仍會做的事。'),Q('含月依然看見汽車進出。兩人再也聽不見哪兩種聲音？','鋼琴與風鈴|招呼吃飯的喊聲與飯勺碰撞聲',1,'兩種聲音各連著一位離去的人。'),Q('作者反覆寫「依然」與「再也」，讓你感受到什麼？','院子的景物全變了|熟悉的日常更襯出失去伴侶的孤單',1,'比較還在的景物和已消失的人聲。')],
+[H('今天，蓋茲在信箱裡摸到一封放錯的賀卡。','翻開信封',26,62,410),Q('信封上寫著「東院　含月女士收」。郵差把誰的生日卡送錯了？','含月|絲黛娜',0,'看收件人的名字。'),Q('蓋茲想起絲黛娜生前很喜歡那份禮物，卻還沒用過。要帶什麼去拜訪愛做菜的鄰居？','一束玫瑰|那套飯勺|一串風鈴',1,'回想掛在後照鏡上的東西。'),H('繞過牆角。長豆架下，含月還利用空隙種了什麼？點菜地看看。','探看菜地',80,85,385),H('原來是辣椒秧和青蔥。晚風吹動門簷上的白瓷青花風鈴。','輕碰風鈴',85,46,1370),H('一牆之外，竟有這麼多從前不知道的事。蓋茲握著賀卡和飯勺，走到門前。','按門鈴',79,60,640)],
+[D('含月正對著一個人的生日晚餐流淚。有人來了。','生日卡和飯勺','收回櫃裡|送給含月',1),Q('當初覺得不可思議的壽禮，今天卻讓含月高興。選出最直接的原文證據。','「重要的是有人想到了她」|「蓋茲受這美好的菜香味誘惑已經多時」|「她只要一個跟她廝守著就行了」',0,'找出她重新理解「禮物」的那句話。'),H('含月邀蓋茲坐下。替客人添一副碗筷吧。','添碗筷',60,77,820),H('蓋茲吃得像孩子一樣搖頭晃腦。','分享晚餐',67,82,580),Q('含月看著客人吃飯，明白了什麼？','好菜一定得用新飯勺盛。|生活的滋味，有人分享才更有意義。',1,'看看她在意的是器物還是一起吃飯的人。')],
+[H('兩天後，含月端著一大盤菜回訪。她看見玫瑰、草坪和柏楊樹，還聽見屋裡的聲音。','聽琴聲',22,49,330),D('三來兩往，牆西的花有了新的去處。','蓋茲的玫瑰','西院餐桌|東院花瓶',1),D('含月也送來了剛採摘的收成。','含月的嫩青菜','西院餐桌|東院花瓶',0),Q('哪一處最能證明兩人的往來已經成為習慣？','「有一天」|「過了兩天」|「三來兩往」',2,'找出表示反覆多次的詞。'),Q('作者只寫花和青菜越過牆，讓讀者自己推知什麼？','兩人漸漸把彼此放進了日常生活。|兩戶人家交換了土地。',0,'這是用日常小事含蓄地寫感情。')],
+[Q('一頓飽餐後，蓋茲終於問自己會不會挨刀。含月紅著臉，解釋她說「挨千刀的」時藏著什麼。','真的想傷人|愛到深時，把親暱的話反著說',1,'留意她害羞的神情。'),Q('蓋茲開始叫含月「Honey」。這和含月的愛稱有什麼關係？','表達習慣不同，心意卻相通。|兩人必須改用相同語言才能相愛。',0,'想一想兩人說話時的感情。'),H('夜幕降臨。先聽西院的一個琴音。','鋼琴',23,47,330),H('再聽東院簷下的一聲清響。','風鈴',83,46,1320),H('「人呀，都一樣，星空月下，風鈴晃出的曲子和鋼琴奏出的音樂一樣動聽。」','聽合奏',50,22,0),Q('又是含月的生日。她喊「挨千刀的」回來吃飯，蓋茲回答「Honey，我給你買了一套飯勺。」同一件禮物如今有了什麼意義？','證明蓋茲不會挑禮物。|從陌生的習俗，變成惦記與相伴的心意。',1,'回想含月第一次收到飯勺時的感受。')],
+[['陌生','寄錯賀卡後，什麼讓蓋茲認識了鄰居？','親自拜訪|隔牆猜測',0],['誤解','怎樣弄懂「挨千刀的」？','照字面猜|開口詢問'],['偏見','面對不熟悉的送禮方式，可以怎麼做？','先了解對方的想法|認定自己的習慣最好',0],['隔閡','花和菜如何越過了兩人的心牆？','互相攀比|分享日常'],['嘲笑','若重回第一次看見飯勺的那天，你會怎麼做？','拿鄰居開玩笑|尊重收禮人的喜好'],['恐懼','哪件事讓蓋茲放下挨刀的擔心？','聽含月解釋語氣|從此避開含月',0],['猜疑','看到不同的習慣，怎樣才能確認自己的推測？','多看對方幾眼就下定論|聽對方說出經驗'],['成見','風鈴和鋼琴同樣動聽，象徵什麼？','不同文化都值得欣賞|大家應該改成一樣',0],['排斥','兒女們來拆最後一排磚。牆拆掉以後呢？','只留下玫瑰花園|讓菜地和花園保有特色，彼此相連']].map(([w,t,a,k=1])=>Q('拆去「'+w+'」　'+t,a,k,'想想兩位鄰居如何從陌生走到相知。'))]
+data[0].unshift(
+Q('夏天，老藤扭出一片片心形綠葉。牆羞答答地縮在葉子下，作者把牆比作誰？','站錯地方的壞孩子|躲雨的旅人|手足無措的漢子',0,'看左圖。「羞答答」像是做錯事後想躲起來。'),
+Q('冬天，綠葉退了，牆縮縮瑟瑟地立在老藤暴起的筋絡中。此時的牆像誰？','守護家園的衛士|站錯地方的壞孩子|手足無措的漢子',2,'看右圖。少了葉子的遮掩，牆顯得很不自在。'),
+Q('「站錯地方的壞孩子」和「手足無措的漢子」都讓牆顯得不自在。這兩個比喻暗示什麼？','老藤妨礙菜地生長。|牆立在兩戶之間顯得多餘，為結尾拆牆埋下伏筆。|冬天的磚牆比夏天更牢固。',1,'想想兩座院子原本能不能相連。'))
+let more=['蓋茲與啟華','他想請啟華翻譯那句話。','牆西飄來的玫瑰花香','開車聲和鄰居的腳步聲','兩家的生活習慣變得相同','啟華','她發現新餐具讓飯菜更美味。','含月想開一家餐館。','試探對方是否聽得懂中文','兩個稱呼的字面意思完全相同。','希望含月照著絲黛娜的習慣生活。','請郵差代為轉達','查一查每個字的意思就好','用禮物的價錢判斷心意','各自擴大自己的院子','送一份自己認為合適的禮物取代它','避開有爭議的稱呼','沿用自己熟悉的經驗來解讀','風鈴聲蓋過了鋼琴聲','讓兩座院子種一樣的植物']
+let ix=0
+for(const L of data)for(const q of L)if(Array.isArray(q[1])&&q[1].length==2){
+let j=[2,0,1,2,1,0,2][ix%7];q[1].splice(j,0,more[ix++]);if(q[2]>=j)q[2]++}
+data[3][3]=H('蓋茲拿著賀卡，沿著牆角往東走。跟他一起進園子，看看沿路種了些什麼。','走進東院',81,29,460)
+data[3][5]=H('四樣作物都找到了！白瓷青花風鈴在門簷下輕晃。現在可以按門鈴了。','按門鈴',54,35,640)
+function region(label,a,b,w,h,click){
+let el=btn('',click,'#art','spot');el.setAttribute('aria-label',label)
+Object.assign(el.style,{left:a+'%',top:b+'%',width:w+'%',height:h+'%'});return el}
+function explore(next){
+let count=0
+$('#story').innerText='沿著石板路往前走，點出園子裡的四種作物。找齊才能按門鈴。'
+let names=['青菜','長豆','辣椒','青蔥']
+
+let door=region('門鈴',47,12,12,29,()=>msg('還差 '+(4-count)+' 樣。看看菜畦、豆架和小路旁。'))
+$('#note').innerText='已找到 0 / 4'
+;[[0,41,24,59],[24,6,20,88],[56,41,25,56],[81,24,19,75]].forEach(([a,b,w,h],i)=>{
+let z=region(names[i],a,b,w,h,()=>{
+if(z.disabled)return
+z.disabled=true;z.innerHTML='<span>✓ '+names[i]+'</span>';count++;tone(490+90*i)
+$('#note').innerText='已找到 '+count+' / 4'
+msg(['綠油油的青菜，整整種了兩畦。','長豆一條條從架子上垂下來。','豆架旁的辣椒秧子也結了果。','青蔥細長，種在菜地的空隙裡。'][i])
+if(count==4){next();msg('青菜、長豆、辣椒、青蔥，四樣都找齊了。')}
+})})}
+function arrange(rose,next){
+let canvas=$('#art canvas'),x=canvas.getContext('2d'),n=0,dragging=false,X=rose?230:770,Y=180,home=X,dest=1000-X
+$('#story').innerText=rose?'把西院的三枝玫瑰逐枝拖到東院的瓶口，插成一束花。':'把東院的三棵嫩青菜逐棵拖進西院的瓷盤裡。'
+let z=region(rose?'拿起玫瑰':'拿起青菜',home/10-12,10,24,82,()=>{})
+z.classList.add('grab');let target=region(rose?'瓶口':'瓷盤',dest/10-16,32,32,62,()=>{if(sel)drop(dest,210)})
+function draw(){
+if(!canvas.isConnected)return
+if(!films[6]){requestAnimationFrame(draw);return}
+x.setTransform(1.8,0,0,1.8,0,0);x.drawImage(films[0],0,0,1000,370);x.fillStyle='#fffaebc9';x.fillRect(0,0,1000,370);x.fillStyle='#e1c7a4aa';x.fillRect(0,241,1000,129)
+function item(i,a,b,w,h,r=0){x.save();x.translate(a,b);x.rotate(r);x.drawImage(films[6],...[[300,0,290,448],[1110,0,430,447],[240,451,410,435],[960,510,740,340]][i],-w/2,-h/2,w,h);x.restore()}
+if(!rose)item(3,dest,245,370,165)
+for(let i=0;i<n;i++){
+if(rose)item(0,dest+[-48,46,0][i],[139,132,104][i],118,179,[-.52,.52,0][i])
+else item(2,dest+[-68,68,0][i],215,132,141,[-.9,.9,-.2][i])}
+if(rose)item(1,dest,255,191,189)
+if(n<3)item(rose?0:2,X,Y,rose?158:190,rose?242:200)
+}
+function drop(a,b){dragging=false;sel='';X=home;Y=180
+if(Math.abs(a-dest)<(rose?123:190)&&b>70&&b<355){n++;tone(570+n*80);msg('已放好 '+n+' / 3')
+if(n==3){z.remove();target.remove();btn(rose?'把青菜送回西院 →':'讀一讀原文 →',next,'#choices','primary')}}
+else msg(rose?'再靠近瓶口一點。':'把菜移到盤子中央再放開。');draw()}
+function pos(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*370/r.height]}
+z.onpointerdown=e=>{dragging=true;z.setPointerCapture(e.pointerId);sel='picked'}
+z.onpointermove=e=>{if(dragging){[X,Y]=pos(e);draw()}}
+z.onpointercancel=()=>{X=home;Y=180;dragging=false;draw()}
+z.onpointerup=e=>{if(!dragging)return;let [a,b]=pos(e);if(Math.abs(a-home)<105){z.onpointercancel();msg('已拿起，點選容器也可以放下。')}else drop(a,b)}
+z.onclick=e=>{if(!e.detail){sel='picked';msg('已拿起，請選取容器。')}}
+$('#note').innerText='按住物件拖曳，移到容器上再放手。也可以先點物件，再點容器。';draw()}
+function knock(s,next){
+$('#choices').innerHTML='';$('#story').innerText='答對了！點一下牆上發亮的磚，親手敲掉第 '+(s+1)+' 層。'
+let z=region('敲掉第 '+(s+1)+' 層',44,(85+s*24)/3.7,12,8,()=>{
+z.disabled=true;tone(94,.36);setTimeout(()=>tone(62,.18),80);next();msg('你已敲掉 '+(s+1)+' / 9 層。')})
+z.classList.add('strike');$('#note').textContent='從上往下拆，讓花園與菜地重新相連。'}
+
+
+const insight=['從兩座院子看見兩種生活。記住它們的不同，結尾再回來看看。','一戶笑別人的禮物，一戶怕別人的稱呼。作者讓兩場誤會彼此對照。','「依然」留下了日常，「再也」寫出了空缺。','一封寄錯的卡，引出第一次主動拜訪。','飯勺沒變，收禮人的心境變了。','花與菜先越過了牆，人的心也靠近了。','生日、飯勺和稱呼再次出現，照應了故事開頭。','「人們發現世界原本就該是這樣參差多樣，不能相容的不是多樣的世界，只是人造的牆。」']
+function btn(a,f,parent='#choices',cls=''){let b=document.createElement('button');b.textContent=a;b.className=cls;b.onclick=f;$(parent).append(b);return b}
+function jump(c,s=0){music.pause();d.c=c;d.s=s;start=true;render()}
+function msg(t){$('#msg').innerText=t}
+function render(){
+sel='';let {c,s}=d,L=data[c],q=L[s],end=!q,review=m==1
+if(review&&start)while(q&&(typeof q[1]=='string'||q[2]<0))q=L[++s],d.s=s
+end=!q
+if(start&&end&&!review&&!d.done.includes(c))d.done.push(c)
+scene(start?c:-1,s);$('nav').innerHTML=''
+titles.forEach((t,i)=>{let b=btn((d.done.includes(i)?'✓ ':'')+nums[i],()=>jump(i,i==c&&start?s:0),'nav',start&&i==c?'on':'');b.title=t;b.setAttribute('aria-label',t)})
+let box=$('#panel')
+box.innerHTML='<small>'+(start?'第'+nums[c]+'章　／　第 '+parts[c]+' 段　 ·　'+Math.min(s+1,L.length)+' / '+L.length:'淡彩劇場　 ·　袁勁梅　 ·　國二國文　 ·　互動閱讀')+'</small>'+(start?'<h2>'+titles[c]+'</h2>':'<h1>一堵牆，兩個世界</h1>')+'<p id=story class=pop></p><div id=choices></div><div id=msg role=status></div><div id=note></div>'
+let story=$('#story'),note=$('#note');save()
+if(!start){story.textContent='一把飯勺，一聲「挨千刀的」，讓兩戶人家各自猜了好久。走進兩座院子，看看他們猜對了嗎？';btn(c||s?'繼續第'+nums[c]+'章 →':'走進故事 →',()=>jump(c,s),'#choices','primary');if(c||s)btn('從頭閱讀',()=>jump(0));note.innerText='上方數字可自由選章。進度保存在這個瀏覽器。';return}
+if(end){story.innerText=insight[c]
+if(c==7){let t=document.createElement('textarea');t.placeholder='你的生活裡有哪一堵看不見的牆？你願意採取什麼行動？';t.rows=3;t.value=d.note;t.oninput=()=>{d.note=t.value;save()};story.after(t);btn('查看學習紀錄',report,'#choices','primary');btn('回到封面',()=>{start=false;render()})}
+else btn('下一章　'+titles[c+1]+' →',()=>jump(c+1),'#choices','primary')
+btn('再玩本章',()=>jump(c));return}
+let [t,a,k,h,f]=q,drag=f=='drag',hot=typeof a=='string'&&!drag
+story.innerText=(c==6&&s==5&&d.first?'你最初想「'+d.first+'」\n':'')+t
+function next(){d.s++;render()}
+function pick(i){if(d.c!=c||d.s!=s)return
+if(k===-1){d.first ||= a[i];next();return}
+let key=c+'-'+s,ok=i===(drag?h:k)
+if(!drag){let rec=d.tries[key]??={bad:0,ok:false};if(ok)rec.ok=true;else rec.bad++;save()}
+if(!ok){tone(150);msg(drag?'再想想，這件物品要交給哪一戶？':h+'　再試一次。');return}
+tone(660);if(c==7)return knock(s,next);next();if(!drag)msg(c==7?'已拆去一層心牆。':'答對了！')}
+if(c==3&&s==4)return explore(next);if(c==5&&drag)return arrange(s==1,next);if(hot){let act=()=>{if(c==6&&s==4){music.currentTime=0;music.play().catch(()=>{} )}else{tone(f,2);if(f==1120)setTimeout(()=>tone(1450),140)}next()}
+let b=btn(a,act,'#art','hit');b.style.left='clamp(15%, '+(c==1?(s<2?31:76):c==3&&s==0?32:c==4?50:k)+'%, 85%)';b.style.top=h+'%'
+if(c==2)b.onclick=()=>{act();$('#art canvas').animate([{opacity:.22},{opacity:1}],1200)}
+note.innerText='點選畫面中的「'+a+'」繼續。'}
+else if(drag){let b=btn(a,()=>{sel=a;b.className='on';msg('已選取「'+a+'」，請點選目的地。')});b.draggable=true;b.ondragstart=ev=>{sel=a;ev.dataTransfer.setData('text/plain',a)}
+k.forEach((v,i)=>{let target=btn(v,()=>sel?pick(i):msg('先點選「'+a+'」。'),'#art','hit');target.style.left=(i?76:24)+'%';target.style.top='72%';target.ondragover=e=>e.preventDefault();target.ondrop=e=>{e.preventDefault();target.click()}});note.innerText='點選物件後再點畫面中的位置，或直接拖曳。'}
+else{a.forEach((v,i)=>btn(v,()=>pick(i)));if(c==7)note.innerText='已拆除 '+s+' / 9 區磚牆。'}
+if(m==2){btn('上一步',()=>jump(c,Math.max(0,s-1)));btn('教學提示',()=>msg(hot?'請學生先預測下一個動作。':k===-1?'自由作答。':(drag?k[h]:a[k])+'　'+insight[c]));btn('略過',next)}
+}
+$('#mode').onchange=e=>{m=e.target.selectedIndex;jump(d.c)}
+function report(){let all=Object.entries(d.tries),bad=all.filter(([i,r])=>r.bad),ok=all.filter(([i,r])=>r.ok),out='拆牆　學習紀錄\n故事已讀 '+d.done.length+' / 8 章\n答對 '+ok.length+' 題，共嘗試 '+all.length+' 題（含重試）\n第一印象　'+d.first+'\n反思　'+d.note+'\n需要回顧\n'+bad.map(([i,r])=>{let [c,s]=i.split('-');return data[c][s][0]+'（'+(r.ok?'已訂正':'待訂正')+'）'}).join('\n')
+let z=$('#dlg');z.innerText=out+'\n';btn('關閉',()=>z.close(),'dialog');btn('下載文字檔',()=>{let l=document.createElement('a');l.download='拆牆學習紀錄.txt';l.href=URL.createObjectURL(new Blob(['\ufeff'+out],{type:'text/plain'}));l.click()},'dialog');if(bad.length)bad.forEach(([key])=>{let [x,y]=key.split('-').map(Number);btn('重做 '+(x+1)+'–'+(y+1),()=>{z.close();jump(x,y)},'dialog')});btn('清除紀錄',()=>{if(confirm('清除本機的答案、心得與進度？')){try{localStorage.removeItem('wallMist3')}catch{}location.reload()}},'dialog');z.showModal()}
+render()
+</script></html>
